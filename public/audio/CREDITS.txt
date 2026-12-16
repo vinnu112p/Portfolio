@@ -1,0 +1,18 @@
+Mechanical keyboard samples (CC0 1.0 public domain)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Source recordings via Clatterbox's tactile pack
+https://github.com/zordhalo/clatterbox/blob/main/src-tauri/resources/packs/tactile/CREDITS.md
+
+StavSounds (keys)
+https://freesound.org/people/StavSounds/sounds/766628/
+https://freesound.org/people/StavSounds/sounds/766629/
+https://freesound.org/people/StavSounds/sounds/766630/
+
+alpinemesh (Enter)
+https://freesound.org/people/alpinemesh/sounds/627647/
+
+Foxfire- (release)
+https://freesound.org/people/Foxfire-/sounds/570755/
+
+Trimmed, level matched and grouped into mechanical.wav for this portfolio.

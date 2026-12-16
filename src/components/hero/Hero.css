@@ -1,0 +1,52 @@
+.compact-hero {
+  display: grid;
+  align-items: center;
+  gap: 48px;
+  max-width: 960px;
+  margin-inline: auto;
+  padding: 96px var(--page-gutter) 40px;
+}
+.compact-hero-copy { min-width: 0; }
+.compact-hero-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin: 0 0 12px;
+}
+.compact-hero h1 {
+  margin: 0;
+  font: 700 clamp(3.5rem, 14vw, 6rem)/1.04 var(--font-display);
+  text-transform: uppercase;
+}
+.compact-hero-bio {
+  max-width: 42ch;
+  margin: 18px 0 4px;
+  color: var(--text-body);
+  line-height: 1.5;
+}
+.hero-project-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.hero-project-link svg { color: var(--accent); }
+.compact-hero-portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  object-position: center 16%;
+  border-radius: 16px;
+}
+@media (min-width: 600px) {
+  .compact-hero {
+    grid-template-columns: 1fr minmax(0, 0.85fr);
+    gap: clamp(24px, 5vw, 60px);
+    padding-block: 128px 56px;
+  }
+  .compact-hero h1 { font-size: clamp(3.25rem, 8vw, 5.25rem); }
+  .compact-hero-portrait { aspect-ratio: 4 / 5; }
+}

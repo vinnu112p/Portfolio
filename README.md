@@ -1,69 +1,46 @@
-# Vinayak Patel - Developer Portfolio
+# Vinayak Patel — Developer portfolio
 
-A professional, high-performance developer portfolio built using React, TypeScript, and modern animation libraries. Designed with a clean, dark-themed, premium aesthetic, it showcases projects, achievements, skills, and professional experience.
+A responsive React and TypeScript portfolio with live project previews, an interactive tools keyboard, and Byte, a guide that answers questions about my work and runs five mini-games.
 
-## Key Features
+## Local development
 
-- **Interactive 3D Hero Card**: A drag-responsive, 3D-perspective portrait card that anchors the hero section, integrated with custom smooth-fade scroll badges.
-- **Glassmorphic Navigation**: A compact, floating navbar featuring dropdown categorization for auxiliary sections and custom theme-appropriate hover transitions.
-- **Interactive Project Showcase**: A dynamic layout featuring horizontal auto-cycling releases alongside scrolling viewport previews of web applications.
-- **Fluid Micro-Animations**: Built using GSAP ScrollTrigger and Framer Motion spring physics to create organic transitions, responsive hover states, and smooth physics.
-- **Smooth Inertial Scrolling**: Integrated with Lenis scroll engine, fully synchronized with GSAP timelines and programmatic navbar scrollTo targets.
-- **Secure Serverless Contact Form**: Implements client-side honeypot spam traps, localStorage-based rate-limiting (3-minute cooldown with countdown timer), and Web3Forms email forwarding.
-- **Dynamic Theme Architecture**: Support for system/data-theme switching with tailored HSL color tokens for dark and light presentations.
+Use Node.js 20.19+ on the 20.x line or Node.js 22.12+ and npm.
 
-## Tech Stack
-
-- **Core**: React, TypeScript, Vite
-- **Styling**: Vanilla CSS, Framer Motion
-- **Animations**: GreenSock Animation Platform (GSAP), Lenis (Smooth Scroll)
-- **Email Delivery**: Web3Forms API
-- **Local Assets**: Cloudinary CDN (documents)
-
-## Getting Started
-
-### Prerequisites
-
-Ensure you have Node.js (v18 or higher) installed on your system.
-
-### Installation
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/vinnu112p/Portfolio.git
-   cd Portfolio
-   ```
-
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Create a `.env` file in the root directory and add your Web3Forms access key:
-   ```env
-   VITE_WEB3FORMS_ACCESS_KEY=your_web3forms_access_key_here
-   ```
-   *(You can obtain a free access key from [Web3Forms](https://web3forms.com/))*
-
-### Development
-
-Start the local development server:
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-### Production Build
+For contact form delivery, copy `.env.example` to `.env` and set `VITE_WEB3FORMS_ACCESS_KEY`. Configure the same variable in your hosting environment before building. Vite exposes `VITE_` variables to the browser, so use only the public form key.
 
-Compile and bundle the application for production:
-```bash
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| `src/App.tsx` | Page layout, theme and portrait scroll animation |
+| `src/components/` | Sections grouped by feature, with their styles and local data |
+| `src/components/projects/projectData.ts` | Project links, previews and videos |
+| `src/components/skills/toolData.ts` | Keyboard labels and links to related projects |
+| `src/components/byte/` | Byte's answers, gestures, movement and games |
+| `src/lib/` | Shared hooks, contact details and media delivery |
+| `public/` | Site icons, résumé, portraits, project media and audio credits |
+
+Cloudinary serves media from the `portfolio` folder. Each key in `src/lib/cloudinary.json` matches a file path inside `public/`. When replacing media, update both the local file and its Cloudinary delivery path. New files work locally before upload.
+
+## Production
+
+```sh
+npm run lint
 npm run build
+npm run preview
 ```
-The compiled assets will be generated in the `dist` directory, ready to be hosted on Vercel, Netlify, or any static provider.
 
-## Design Attribution
+Vite writes the static site to `dist/`. Set the deployment build command to `npm run build` and the output directory to `dist`.
 
-The visual layout, design system guidelines, and aesthetic inspiration for this portfolio were inspired by the Portavia website.
+## Credits
+
+Design inspiration from Portavia and Nilesh IT Solution. See [icon credits](public/icon-credits.txt) and [audio credits](public/audio/CREDITS.txt).
 
 ## License
 
-This project is open-source and available under the MIT License.
+MIT

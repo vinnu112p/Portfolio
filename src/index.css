@@ -1,12 +1,33 @@
-@import url('https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=Archivo+Black&family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root {
+  --page-gutter: clamp(16px, 5vw, 40px);
   /* Fonts */
   --font-display: 'Antonio', sans-serif;
   --font-body: 'Inter', sans-serif;
 
+  /* Typography scale tokens (Consolidated type scale) */
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.875rem;   /* 14px */
+  --text-base: 1rem;     /* 16px */
+  --text-lg: 1.125rem;   /* 18px */
+  --text-xl: 1.25rem;    /* 20px */
+  --text-2xl: 1.5rem;    /* 24px */
+  --text-3xl: 2rem;      /* 32px */
+  --text-4xl: clamp(2.4rem, 5vw, 3.5rem);
+  --text-display: clamp(3rem, 6vw, 4.5rem);
+
+  /* Corner radii scale tokens (Consolidated border radii) */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-full: 9999px;
+
   /* Accent color */
   --accent: #d6f672;
+  --interactive-accent: var(--accent);
   --accent-text: #000000;
   --accent-hover: #e3ff70;
 
@@ -17,6 +38,7 @@
   --bg-card: #141414;
   --text-primary: #ffffff;
   --text-secondary: #A5A5A5;
+  --text-body: var(--text-secondary);
   --border-color: rgba(255, 255, 255, 0.06);
   --shadow-color: rgba(0, 0, 0, 0.6);
   --nav-bg: rgba(14, 14, 14, 0.85);
@@ -24,6 +46,11 @@
   --nav-btn-text: #000000;
 
   --transition-speed: 0.4s;
+
+  /* Fallback surfaces for engines without color-mix() */
+  --surface-subtle: rgba(255, 255, 255, 0.04);
+  --surface-raised: rgba(255, 255, 255, 0.06);
+  --dot-idle: rgba(255, 255, 255, 0.22);
 
   /* Status and Timeline variables (Dark mode default) */
   --status-dot: #22c55e;
@@ -39,19 +66,25 @@
 
 [data-theme='light'] {
   --accent: #5b65f2;
+  --interactive-accent: #404bc8;
   --accent-text: #ffffff;
   --accent-hover: #7b84f6;
-  --bg-color: #FAF9F6;
-  --bg-body: #FAF9F6;
-  --bg-html: #FAF9F6;
+  --bg-html: #F7F7F5;
+  --bg-color: var(--bg-html);
+  --bg-body: var(--bg-html);
   --bg-card: #ffffff;
-  --text-primary: #0E0E0E;
-  --text-secondary: #5e6065;
-  --border-color: rgba(0, 0, 0, 0.08);
+  --text-primary: #1C1C1E;
+  --text-body: #343438;
+  --text-secondary: #62626A;
+  --border-color: #DEDEE2;
   --shadow-color: rgba(0, 0, 0, 0.05);
   --nav-bg: rgba(255, 255, 255, 0.85);
-  --nav-btn-bg: #0e0e0e;
+  --nav-btn-bg: var(--text-primary);
   --nav-btn-text: #ffffff;
+
+  --surface-subtle: rgba(0, 0, 0, 0.04);
+  --surface-raised: rgba(0, 0, 0, 0.06);
+  --dot-idle: rgba(0, 0, 0, 0.22);
 
   /* Status and Timeline variables (Light mode override) */
   --status-dot: #5b65f2;
@@ -73,45 +106,75 @@
 
 html {
   background-color: var(--bg-html);
+  -webkit-text-size-adjust: 100%;
+  -moz-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-body,
-header,
-section,
-footer,
-div,
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-p,
-span,
-button,
-a,
-svg,
-path,
-input,
-textarea,
-select {
+/* Theme cross-fade.
+   This used to be an unscoped rule matching every div/span/svg/path on the
+   page, animating box-shadow, backdrop-filter, fill and stroke. That forces the
+   style/paint pipeline to re-check thousands of nodes on every frame and was
+   the single largest source of scroll jank. It is now applied only while a
+   theme switch is actually in flight (App adds .theme-switching for 450ms) and
+   only to properties that are cheap to interpolate. */
+html.theme-switching,
+html.theme-switching body,
+html.theme-switching header,
+html.theme-switching section,
+html.theme-switching footer,
+html.theme-switching div,
+html.theme-switching h1,
+html.theme-switching h2,
+html.theme-switching h3,
+html.theme-switching p,
+html.theme-switching span,
+html.theme-switching button,
+html.theme-switching a {
   transition: background-color var(--transition-speed) ease,
     border-color var(--transition-speed) ease,
-    color var(--transition-speed) ease,
-    box-shadow var(--transition-speed) ease,
-    text-shadow var(--transition-speed) ease,
-    backdrop-filter var(--transition-speed) ease,
-    fill var(--transition-speed) ease,
-    stroke var(--transition-speed) ease;
+    color var(--transition-speed) ease;
 }
 
 body {
   font-family: var(--font-body);
   background-color: var(--bg-body);
   color: var(--text-primary);
-  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Keep touch scrolling on the browser's own compositor thread. */
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Horizontal overflow containment. Declared after the body rule above so it is
+   the single source of truth for the overflow-x of the document.
+   `clip` — never `hidden`. `hidden` on either html or body makes body its own
+   scroll container, at which point every `position: sticky` descendant silently
+   stops sticking: the featured-project stage and the flying hero card both go
+   with it. `clip` contains the overflow without creating a scroll container. */
+@supports (overflow: clip) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
+/* Pre-clip browsers: contain overflow on body only, and leave html visible so
+   body's overflow still propagates to the viewport rather than trapping it. */
+@supports not (overflow: clip) {
+  body {
+    overflow-x: hidden;
+  }
+}
+
+/* Never let a stray wide child create a horizontal scrollbar on phones. */
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
 }
 
 /* Hide scrollbar while preserving scroll functionality */
@@ -129,12 +192,13 @@ html {
 /* Grain Noise Overlay */
 .grain-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  /* inset:0 instead of 100vw/100vh — 100vw includes the scrollbar gutter and
+     pushed a horizontal scrollbar onto the page in Firefox and Safari. */
+  inset: 0;
   content: "";
-  opacity: 0.035;
+  /* This layer sits above the whole page, text included, so it is the one that
+     actually costs legibility — keep it well below the canvas grain behind. */
+  opacity: 0.03;
   pointer-events: none;
   z-index: 9999;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
@@ -191,28 +255,6 @@ a {
 
 .hover-scale:hover {
   transform: scale(1.03);
-}
-
-/* Loader Screen styles */
-.loader-container {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: #0f1011;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  color: white;
-}
-
-.loader-title {
-  font-family: var(--font-display);
-  font-size: 8rem;
-  letter-spacing: 0.1em;
-  opacity: 0;
 }
 
 /* 3D Perspective and Card Styles */
@@ -277,151 +319,83 @@ a {
     opacity 0.3s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-/* Pointer state (spotlight bold solid fill) */
+/* An open ring keeps the control label readable under the pointer. */
 .custom-cursor.state-pointer {
-  width: 40px;
-  height: 40px;
-  background-color: var(--accent);
-  opacity: 1;
-  border: none;
+  width: 30px;
+  height: 30px;
+  background-color: transparent;
+  opacity: .62;
+  border: 1.5px solid var(--interactive-accent);
+  transition: width .18s, height .18s, opacity .18s;
 }
 
-/* Component specific bold solid expansion states */
-.custom-cursor.state-project,
-.custom-cursor.state-achievement,
-.custom-cursor.state-service {
-  width: 108px;
-  height: 108px;
-  background-color: var(--accent);
-  opacity: 1;
-  border: none;
-}
-
-/* Dynamic Text Labels */
-.cursor-label {
-  font-family: var(--font-body);
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--accent-text);
-  opacity: 0;
-  transform: scale(0.8);
-  transition: opacity 0.25s ease, transform 0.25s ease;
-  user-select: none;
-}
-
-.custom-cursor.state-project .cursor-label,
-.custom-cursor.state-achievement .cursor-label,
-.custom-cursor.state-service .cursor-label {
-  opacity: 1;
-  transform: scale(1);
-}
-
-@media (max-width: 900px),
+@media (max-width: 1023px),
 (pointer: coarse) {
   .custom-cursor {
     display: none !important;
   }
 }
 
-.project-card-item {
-  background-color: var(--bg-card) !important;
+@media (max-width: 1023px) {
+  :root {
+    --section-padding: 56px var(--page-gutter);
+    --section-heading-gap: 28px;
+    scroll-padding-top: 72px;
+  }
+
+  section > .container { padding-inline: 0; }
+  .shared-portrait-card, .hi-badge-container, .global-theme-toggle { display: none !important; }
+  .services-grid > *, .aboutme-grid > * { min-width: 0; }
+  .aboutme-stats { gap: 8px !important; }
 }
 
-/* Technical Arsenal Marquee */
-@keyframes marquee-left {
-  0% {
-    transform: translate3d(0, 0, 0);
+/* ==========================================================================
+   Cross-browser + device guards
+   ========================================================================== */
+
+/* Safari still needs the prefix for every backdrop-filter on the page. */
+[style*="backdrop-filter"],
+.global-theme-toggle button {
+  -webkit-backdrop-filter: blur(8px);
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  :root { --portrait-width: 240px; --portrait-height: 360px; }
+}
+
+/* Phones: kill the decorative fixed layers entirely. They are full-screen
+   composited surfaces that cost real battery and paint time on mobile GPUs
+   while being nearly invisible at that size. */
+@media (max-width: 767px) {
+  .grain-overlay {
+    display: none;
   }
 
-  100% {
-    transform: translate3d(-50%, 0, 0);
+  .container {
+    padding: 0 20px;
   }
 }
 
-@keyframes marquee-right {
-  0% {
-    transform: translate3d(-50%, 0, 0);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 
-  100% {
-    transform: translate3d(0, 0, 0);
+  .grain-overlay,
+  .grainy-bg {
+    display: none;
   }
 }
 
-.marquee-row {
-  display: flex;
-  overflow: hidden;
-  user-select: none;
-  pointer-events: none;
-  width: 100%;
-}
-
-.marquee-content-left {
-  display: flex;
-  white-space: nowrap;
-  gap: 60px;
-  animation: marquee-left 60s linear infinite;
-  padding-right: 60px;
-}
-
-.marquee-content-right {
-  display: flex;
-  white-space: nowrap;
-  gap: 60px;
-  animation: marquee-right 60s linear infinite;
-  padding-right: 60px;
-}
-
-.marquee-item {
-  font-family: var(--font-display);
-  font-size: clamp(4rem, 8vw, 7.5rem);
-  font-weight: 900;
-  text-transform: uppercase;
-  color: var(--text-primary);
-  opacity: 0.025;
-  /* Extremely subtle backdrop */
-  letter-spacing: 0.05em;
-}
-
-@media (max-width: 900px) {
-  .skills-grid {
-    grid-template-columns: 1fr !important;
-    gap: 40px !important;
-  }
-
-  .skills-diamond-container {
-    height: auto !important;
-  }
-
-  .skills-cluster {
-    position: relative !important;
-    width: 100% !important;
-    height: auto !important;
-    display: grid !important;
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 16px !important;
-  }
-
-  .skills-cluster>button:last-child {
-    grid-column: span 2 !important;
-    max-width: 100% !important;
-    margin: 0 auto !important;
-    width: 100% !important;
-  }
-
-  .expertise-circle {
-    position: relative !important;
-    top: auto !important;
-    left: auto !important;
-    right: auto !important;
-    bottom: auto !important;
-    transform: none !important;
-    width: 100% !important;
-    height: 120px !important;
-  }
-
-  .skills-connecting-lines {
+@media print {
+  .grain-overlay,
+  .global-theme-toggle,
+  .byte-guide {
     display: none !important;
   }
 }

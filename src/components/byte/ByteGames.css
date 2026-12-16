@@ -1,0 +1,113 @@
+.byte-picker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 20px 4px;
+  padding: 24px 0 6px;
+}
+.byte-content .byte-picker button {
+  grid-column: span 2;
+  flex-direction: column;
+  justify-content: flex-start;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 13px;
+  border-radius: 14px;
+}
+.byte-picker button:nth-child(4) { grid-column: 2 / span 2; }
+.byte-game-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--byte-link);
+  border: 1px solid color-mix(in srgb, var(--byte-link) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-html));
+}
+.byte-game-icon .byte-figure { width: 38px; }
+.byte-picker button:is(:hover, :focus-visible) .byte-game-icon {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.byte-round-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 12px 0;
+}
+.byte-round-info strong {
+  color: var(--byte-link);
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.byte-game .byte-arena {
+  position: relative;
+  width: 100%;
+  border-radius: 18px;
+  background-color: var(--surface-subtle);
+  background-image: radial-gradient(var(--border-color) 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-position: center;
+  box-shadow: inset 0 0 0 1px var(--border-color);
+  touch-action: manipulation;
+  user-select: none;
+}
+.byte-arena[data-face] .byte-face, .byte-target .byte-face { display: none; }
+.byte-chase, .byte-blink-pad { height: clamp(200px, 29dvh, 240px); }
+.byte-round {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.byte-round .byte-figure { width: 72px; }
+.byte-game .byte-round .byte-replay { width: 140px; margin-top: 6px; }
+.byte-arena .byte-target {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  padding: 2px;
+  border-radius: 50%;
+  touch-action: none;
+}
+.byte-game .byte-blink-pad { flex-direction: column; gap: 4px; }
+.byte-blink-pad .byte-figure { width: 88px; }
+.byte-blink-pad strong { font: 700 28px/1.4 var(--font-display); color: var(--text-primary); }
+.byte-blink-pad span { color: var(--text-secondary); font-weight: 500; }
+.byte-blink-pad .byte-eyes { animation: none; }
+.byte-blink-pad[data-phase=waiting] .byte-eyes { transform: scaleY(.12); }
+.byte-game .byte-blink-pad[data-phase=go] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-html));
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.byte-blink-pad[data-phase=go] strong { color: var(--byte-link); }
+.byte-game .byte-circle-pad {
+  display: grid;
+  place-items: center;
+  width: min(100%, clamp(210px, 38dvh, 268px));
+  aspect-ratio: 1;
+  margin: auto;
+}
+.byte-circle-pad .byte-figure { width: 16%; pointer-events: none; }
+.byte-circle-pad > svg:last-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--byte-link);
+  cursor: crosshair;
+  touch-action: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .byte-game-icon { transition: transform .2s ease, color .2s ease, background-color .2s ease; }
+  .byte-picker button:hover .byte-game-icon { transform: translateY(-3px); }
+  .byte-picker button:active .byte-game-icon { transform: scale(.93); }
+  .byte-target { transition: left .2s ease-out, top .2s ease-out, transform .2s ease-out; }
+}

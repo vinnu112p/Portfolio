@@ -1,0 +1,63 @@
+.resume-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: min(100%, 270px);
+  min-height: 52px;
+  padding: 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--interactive-accent);
+  font: 600 .9rem/1.25 var(--font-body);
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color .2s ease, transform .2s ease;
+}
+.resume-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.resume-btn[aria-disabled=true] {
+  background-color: color-mix(in srgb, var(--accent) 9%, transparent);
+  cursor: default;
+}
+.resume-btn[data-state=loading] { cursor: progress; }
+.resume-check { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.resume-btn[data-state=started] .resume-file { opacity: 0; }
+.resume-btn[data-state=started] .resume-check { stroke-dashoffset: 0; }
+
+@media (hover: hover) {
+  .resume-btn[aria-disabled=false]:hover {
+    background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .resume-file { transition: transform .22s ease; }
+  .resume-btn[aria-disabled=false]:hover .resume-file { transform: translateY(-2px); }
+  .resume-btn[aria-disabled=false]:active { transform: scale(.98); }
+  .resume-btn[data-state=loading] .resume-file {
+    animation: file-arrive .88s ease-in-out infinite;
+  }
+  .resume-btn[data-state=started] .resume-file {
+    animation: file-drop .38s ease-in both;
+  }
+  .resume-btn[data-state=started] .resume-check {
+    animation: file-check .32s .38s ease-out both;
+  }
+}
+@keyframes file-arrive {
+  0%, 100% { transform: translateY(-3px); }
+  50% { transform: translateY(2px); }
+}
+@keyframes file-drop {
+  from { opacity: 1; transform: translateY(-2px); }
+  65% { opacity: 1; }
+  to { opacity: 0; transform: translateY(12px); }
+}
+@keyframes file-check {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}

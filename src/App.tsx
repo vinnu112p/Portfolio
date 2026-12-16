@@ -1,57 +1,62 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
-import { Navbar } from './components/Navbar';
+import { Byte } from './components/byte/Byte';
+import { PortfolioIntro } from './components/layout/PortfolioIntro';
+import { Navbar } from './components/layout/Navbar';
 import { useLenis } from './lib/useLenis';
+import { MEDIA, matches, useIsCompact, useIsTouch, useReducedMotion } from './lib/useMediaQuery';
 import { Analytics } from '@vercel/analytics/react';
 import { ASSETS } from './lib/assetsConfig';
-import { Hero } from './components/Hero';
-import { Services } from './components/Services';
-import { AboutMe } from './components/AboutMe';
-import { Experience } from './components/Experience';
-import { Projects } from './components/Projects';
-import { Skills } from './components/Skills';
-import { Achievements } from './components/Achievements';
-import { BadgeShowcase } from './components/BadgeShowcase';
-import { CurrentFocus } from './components/CurrentFocus';
-import { Contact } from './components/Contact';
-import { GrainyBackground } from './components/GrainyBackground';
+import { retryLocalImage } from './lib/media';
+import { Hero } from './components/hero/Hero';
+import { Services } from './components/hero/Services';
+import { AboutMe } from './components/about/AboutMe';
+import { Experience } from './components/experience/Experience';
+import { Projects } from './components/projects/Projects';
+import { Skills } from './components/skills/Skills';
+import { Achievements } from './components/achievements/Achievements';
+import { BadgeShowcase } from './components/achievements/BadgeShowcase';
+import { CurrentFocus } from './components/experience/CurrentFocus';
+import { Contact } from './components/contact/Contact';
+import { GrainyBackground } from './components/layout/GrainyBackground';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const newReleases = [
-  {
-    title: 'AlgoPush',
-    url: 'https://algopush.vercel.app/',
-    image: ASSETS.scrollPreviews.algopush,
-    scrollDuration: 8, // Short screenshot, fast cycle
-  },
-  {
-    title: 'Planora',
-    url: 'https://goplanora.vercel.app/',
-    image: ASSETS.scrollPreviews.planora,
-    scrollDuration: 14, // Taller screenshot, longer duration
-  },
-  {
-    title: 'Shritu Website',
-    url: 'https://shritu.com/',
-    image: ASSETS.scrollPreviews.shritu,
-    scrollDuration: 18, // Tallest screenshot, longest duration
-  }
-];
+/** Identifies the ScrollTrigger this component owns, so cleanup stays scoped. */
+const CARD_TRIGGER_ID = 'app-portrait-card-trigger';
+
+const MemoHero = memo(Hero);
+const MemoServices = memo(Services);
+const MemoAboutMe = memo(AboutMe);
+const MemoExperience = memo(Experience);
+const MemoProjects = memo(Projects);
+const MemoSkills = memo(Skills);
+const MemoAchievements = memo(Achievements);
+const MemoBadgeShowcase = memo(BadgeShowcase);
+const MemoCurrentFocus = memo(CurrentFocus);
+const MemoContact = memo(Contact);
 
 function App() {
   useLenis();
+
+  const isCompact = useIsCompact();
+  const isTouch = useIsTouch();
+  const reducedMotion = useReducedMotion();
+
+  // A full-screen animated canvas is never worth it on a phone-sized viewport,
+  // on a touch device, or for someone who asked for less motion. Derived from
+  // the media hooks so it re-evaluates when the viewport changes.
+  const showGrain = !isCompact && !isTouch && !reducedMotion;
+
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [activeSection, setActiveSection] = useState<string>('home');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [showIntro, setShowIntro] = useState(() => !reducedMotion && !window.location.hash && window.scrollY === 0);
+  const isLoading = showIntro && !reducedMotion;
+  const finishIntro = useCallback(() => setShowIntro(false), []);
   const [isHiRemoved, setIsHiRemoved] = useState<boolean>(false);
-  const [activeReleaseIndex, setActiveReleaseIndex] = useState(0);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [cursorState, setCursorState] = useState<'default' | 'pointer' | 'project' | 'achievement' | 'service'>('default');
   const [isHeroHovered, setIsHeroHovered] = useState<boolean>(false);
-  const [isIntroPlaying, setIsIntroPlaying] = useState<boolean>(true);
 
   // Scroll Progress Bar logic
   const { scrollYProgress } = useScroll();
@@ -61,99 +66,104 @@ function App() {
     restDelta: 0.001
   });
 
-  // Auto-cycle through new releases dynamically based on their specific duration, but pause if the modal is open!
-  useEffect(() => {
-    if (isPreviewOpen) return;
-
-    const duration = newReleases[activeReleaseIndex].scrollDuration * 1000;
-    const timer = setTimeout(() => {
-      setActiveReleaseIndex((prev) => (prev + 1) % newReleases.length);
-    }, duration);
-
-    return () => clearTimeout(timer);
-  }, [activeReleaseIndex, isPreviewOpen]);
-
-
   // Refs for 3-placeholder ScrollTrigger transition
   const heroPlaceholderRef = useRef<HTMLDivElement>(null);
   const servicesPlaceholderRef = useRef<HTMLDivElement>(null);
+  const [workshopHost, setWorkshopHost] = useState<HTMLDivElement | null>(null);
   const aboutPlaceholderRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
 
-  // Sync theme with body/document
+  // Sync theme with body/document. The cross-fade class is only present while a
+  // switch is actually happening — see the note on .theme-switching in index.css.
+  const isFirstThemePaint = useRef(true);
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    const root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+
+    if (isFirstThemePaint.current) {
+      isFirstThemePaint.current = false;
+      return;
+    }
+
+    root.classList.add('theme-switching');
+    const timer = window.setTimeout(() => root.classList.remove('theme-switching'), 450);
+    return () => window.clearTimeout(timer);
   }, [theme]);
 
-  // Preloader duration
+  // Scroll after the gallery has measured its pinned sections.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, []);
+    if (isLoading || !window.location.hash || window.scrollY !== 0) return;
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (!target) return;
 
-  // Listen for scroll to fade out/in the 'Hi' badge in the hero section
+    const frame = requestAnimationFrame(() => {
+      target.scrollIntoView({ behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isLoading]);
+
+  // Listen for scroll to fade out/in the 'Hi' badge in the hero section.
+  // Reads are coalesced into a rAF so a fast wheel spin cannot queue up dozens
+  // of layout reads ahead of the next paint.
   useEffect(() => {
+    let frame = 0;
+    let removed: boolean | null = null;
+
     const handleScroll = () => {
-      if (window.scrollY > 80) {
-        setIsHiRemoved(true);
-      } else {
-        setIsHiRemoved(false);
-      }
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const next = window.scrollY > 80;
+        if (next !== removed) {
+          removed = next;
+          setIsHiRemoved(next);
+        }
+      });
     };
+
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, []);
 
-  // Smooth Custom Cursor follower logic using GSAP quickTo (Inertia + Event Delegation)
+  // Update the cursor directly so pointer movement never re-renders the page.
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || isTouch || isCompact || reducedMotion) return;
 
     const cursor = cursorRef.current;
     if (!cursor) return;
 
-    // Position custom cursor off-screen initially
     gsap.set(cursor, { x: -100, y: -100 });
 
-    // 0.3s duration + power3.out ease gives it a smooth, liquid inertia feel
-    const xTo = gsap.quickTo(cursor, "x", { duration: 0.3, ease: 'power3.out' });
-    const yTo = gsap.quickTo(cursor, "y", { duration: 0.3, ease: 'power3.out' });
+    const xTo = gsap.quickTo(cursor, 'x', { duration: 0.3, ease: 'power3.out' });
+    const yTo = gsap.quickTo(cursor, 'y', { duration: 0.3, ease: 'power3.out' });
 
     const handleMouseMove = (e: MouseEvent) => {
-      // Mathematically center the cursor follower on the mouse pointer
       xTo(e.clientX);
       yTo(e.clientY);
     };
 
     const handleMouseOver = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (!target) return;
-
-      const isInteractive = target.closest('a, button, [role="button"], input, textarea, select, .nav-item-btn, .resume-btn');
-      const hoverable = target.closest('[data-cursor]');
-
-      if (isInteractive) {
-        setCursorState('pointer');
-      } else if (hoverable) {
-        const cursorType = hoverable.getAttribute('data-cursor') as any;
-        setCursorState(cursorType || 'default');
-      } else {
-        setCursorState('default');
-      }
+      if (!(e.target instanceof Element)) return;
+      const control = e.target.closest('a, button, [role="button"], input, textarea, select');
+      cursor.classList.toggle('state-pointer', Boolean(control));
     };
 
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     window.addEventListener('mouseover', handleMouseOver, { passive: true });
 
     return () => {
+      xTo.tween.kill();
+      yTo.tween.kill();
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseover', handleMouseOver);
     };
-  }, [isLoading]);
+  }, [isLoading, isTouch, isCompact, reducedMotion]);
 
   // Intersection Observer for active section highlighting
   useEffect(() => {
@@ -194,12 +204,11 @@ function App() {
 
   // ScrollTrigger card layout transition setup (using native sticky track layout)
   const initScrollTrigger = useCallback(() => {
-    // Disable card movements and scroll trigger animations on tablet and mobile viewports
-    if (window.innerWidth <= 991) {
-      const existing = ScrollTrigger.getById('app-portrait-card-trigger');
-      if (existing) {
-        existing.kill();
-      }
+    if (matches(MEDIA.isCompact) || matches(MEDIA.prefersReducedMotion)) {
+      ScrollTrigger.getById(CARD_TRIGGER_ID)?.kill();
+      if (cardRef.current) gsap.set(cardRef.current, { clearProps: 'transform' });
+      // Expanding a service also changes the start of the mobile galleries.
+      ScrollTrigger.refresh();
       return;
     }
 
@@ -220,10 +229,7 @@ function App() {
     if (totalScroll <= 0) return;
 
     // Kill existing ScrollTriggers created by App.tsx to avoid duplication
-    const existing = ScrollTrigger.getById('app-portrait-card-trigger');
-    if (existing) {
-      existing.kill();
-    }
+    ScrollTrigger.getById(CARD_TRIGGER_ID)?.kill();
 
     // Calculate vertical scroll landmarks based on centers of placeholders
     const wrapperTop = wrapperRect.top + window.scrollY;
@@ -248,8 +254,8 @@ function App() {
       x: 0,
       y: 0,
       z: 0,
-      width: '380px',
-      height: '490px',
+      width: '100%',
+      height: '100%',
       rotationZ: 0,
       rotationY: 0,
       rotationX: 0,
@@ -264,7 +270,7 @@ function App() {
     // Create scroll-linked timeline
     const tl = gsap.timeline({
       scrollTrigger: {
-        id: 'app-portrait-card-trigger',
+        id: CARD_TRIGGER_ID,
         trigger: wrapperRef.current,
         start: 'top top',
         end: 'bottom bottom',
@@ -299,7 +305,6 @@ function App() {
       ease: 'none',
     }, p_services * 0.5);
 
-    // Removed legacy scroll badge fade-out animation; badge lifecycle is now state-managed.
 
     // Phase 2: Services → About Me (p_services → p_about)
     // Flip another 180° continuously — NO PAUSE between sections
@@ -336,43 +341,30 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (isLoading || isIntroPlaying) return;
+    const timeoutId = window.setTimeout(initScrollTrigger, 50);
 
-    const timeoutId = setTimeout(initScrollTrigger, 50);
+    // Debounce the rebuild. Every rebuild reads layout and calls
+    // ScrollTrigger.refresh(), and resize fires continuously while a window is
+    // dragged or the device toolbar animates open — rebuilding on each event
+    // meant dozens of full layout passes back to back.
+    let resizeTimer: number;
+    const handleResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(initScrollTrigger, 200);
+    };
 
-    window.addEventListener('resize', initScrollTrigger);
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
 
     return () => {
-      clearTimeout(timeoutId);
-      window.removeEventListener('resize', initScrollTrigger);
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+      window.clearTimeout(timeoutId);
+      window.clearTimeout(resizeTimer);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+      // Leave the scroll triggers owned by other sections active.
+      ScrollTrigger.getById(CARD_TRIGGER_ID)?.kill();
     };
-  }, [isLoading, isIntroPlaying, initScrollTrigger]);
-
-  // Card Intro Flip & Scale animation on page load
-  useEffect(() => {
-    if (!isLoading && cardRef.current) {
-      gsap.fromTo(cardRef.current, {
-        scale: 0.3,
-        z: -400,
-        y: 200,
-        rotationX: 180,
-        opacity: 0,
-      }, {
-        scale: 1,
-        z: 0,
-        y: 0,
-        rotationX: 0,
-        opacity: 1,
-        duration: 2.2,
-        ease: 'power4.out',
-        delay: 0.3,
-        onComplete: () => {
-          setIsIntroPlaying(false);
-        }
-      });
-    }
-  }, [isLoading]);
+  }, [initScrollTrigger, reducedMotion, isCompact]);
 
   const toggleTheme = () => {
     setTheme(theme === 'dark' ? 'light' : 'dark');
@@ -410,89 +402,24 @@ function App() {
         }}
       />
 
-      {/* Custom Cursor follower */}
-      <div ref={cursorRef} className={`custom-cursor state-${cursorState}`}>
-        <span className="cursor-label">
-          {cursorState === 'project' && 'VIEW'}
-          {cursorState === 'achievement' && 'AWARD'}
-          {cursorState === 'service' && 'MORE'}
-        </span>
-      </div>
+      {!isTouch && !isCompact && !reducedMotion && (
+        <div ref={cursorRef} className="custom-cursor" aria-hidden="true" />
+      )}
 
-      {/* Noise overlay */}
       <div className="grain-overlay" />
 
-      {/* Animated Grainy Canvas Background (active in dark mode only) */}
-      {theme === 'dark' && <GrainyBackground />}
+      {/* Animated Grainy Canvas Background (dark mode, desktop, motion allowed) */}
+      {theme === 'dark' && showGrain && <GrainyBackground />}
 
-      {/* Premium Loader Overlay */}
-      <AnimatePresence>
-        {isLoading && (
-          <motion.div
-            initial={{ opacity: 1 }}
-            exit={{
-              y: '-100%',
-              transition: { duration: 0.8, ease: [0.76, 0, 0.24, 1] }
-            }}
-            className="loader-container"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '12px'
-              }}
-            >
-              <h1
-                style={{
-                  fontFamily: 'var(--font-display)',
-                  fontSize: '4.5rem',
-                  letterSpacing: '0.05em',
-                  margin: 0,
-                  color: '#ffffff'
-                }}
-              >
-                VINAYAK PATEL
-              </h1>
-              <div
-                style={{
-                  width: '60px',
-                  height: '2px',
-                  backgroundColor: 'var(--accent)',
-                  position: 'relative'
-                }}
-              >
-                <motion.div
-                  initial={{ left: '-100%' }}
-                  animate={{ left: '100%' }}
-                  transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }}
-                  style={{
-                    position: 'absolute',
-                    width: '30%',
-                    height: '100%',
-                    backgroundColor: '#ffffff'
-                  }}
-                />
-              </div>
-              <span style={{ fontSize: '0.85rem', letterSpacing: '0.3em', opacity: 0.5 }}>
-                CREATIVE STUDIO
-              </span>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {isLoading && <PortfolioIntro onDone={finishIntro} />}
 
-      {/* Main Content */}
-      {!isLoading && (
-        <div style={{ opacity: 1 }}>
-          <Navbar activeSection={activeSection} setActiveSection={setActiveSection} />
+      {/* Keep the page mounted so the portrait, fonts and sections load during the intro. */}
+      <div inert={isLoading}>
+          <Navbar activeSection={activeSection} setActiveSection={setActiveSection} theme={theme} onToggleTheme={toggleTheme} />
+          {!isLoading && <Byte />}
 
           {/* Global Floating Theme Toggle Button (Centered Bottom, Reduced Size) */}
-          <div
+          {!isCompact && !isTouch && <div
             style={{
               position: 'fixed',
               bottom: '30px',
@@ -534,498 +461,218 @@ function App() {
                 }}
               />
             </button>
-          </div>
+          </div>}
 
           {/* Scroll-Linked Animation Wrapper (Hero + Services + AboutMe) */}
           <div ref={wrapperRef} style={{ position: 'relative', width: '100%' }}>
 
-            {/* Absolute container that tracks the scroll-story height */}
-            <div
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                height: '100%',
-                pointerEvents: 'none',
-                zIndex: 100,
-              }}
-            >
-              {/* Sticky container pinned to viewport */}
+            {/* Absolute container that tracks the scroll-story height.
+                Not rendered at all below the desktop breakpoint — CSS used to
+                display:none it, which still paid for the DOM, the 3D layers and
+                the intro GSAP timeline on every phone. */}
+            {!isCompact && (
               <div
                 style={{
-                  position: 'sticky',
-                  top: 0,
-                  height: '100vh',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {/* Stacking wrapper to keep the badge outside the 3D transformed card but aligned with it */}
-                <div
-                  style={{
-                    position: 'relative',
-                    width: '380px',
-                    height: '490px',
-                    zIndex: 100,
-                  }}
-                  onMouseEnter={() => setIsHeroHovered(true)}
-                  onMouseLeave={() => setIsHeroHovered(false)}
-                >
-                  {/* Global Transitioning Portrait Card (Double-Sided) */}
-                  <div
-                    ref={cardRef}
-                    className="shared-portrait-card"
-                    style={{
-                      pointerEvents: 'auto',
-                      transformStyle: 'preserve-3d',
-                      width: '100%',
-                      height: '100%',
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                    }}
-                  >
-                    {/* FRONT FACE (Duncan Portrait) */}
-                    <div className="card-face card-face-front">
-                      <img
-                        src={theme === 'light' ? ASSETS.hero.light : ASSETS.hero.dark}
-                        alt="Vinayak Patel"
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          objectPosition: 'center 20%',
-                        }}
-                      />
-                    </div>
-
-                    {/* BACK FACE (Workspace Preview) */}
-                    <div className="card-face card-face-back">
-                      <img
-                        src={ASSETS.workspaceBack}
-                        alt="Workspace Design"
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                        }}
-                      />
-                    </div>
-
-                    {/* 3D Extrusion Thickness Layers (forms physical 6px solid depth rim) */}
-                    {Array.from({ length: 12 }).map((_, idx) => (
-                      <div
-                        key={idx}
-                        className="card-thickness-layer"
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          backgroundColor: theme === 'light' ? '#dedede' : '#141416',
-                          borderRadius: '32px',
-                          transform: `translateZ(${-3 + idx * 0.54}px)`,
-                          pointerEvents: 'none',
-                          border: theme === 'light' 
-                            ? '1px solid rgba(0, 0, 0, 0.04)' 
-                            : '1px solid rgba(255, 255, 255, 0.015)',
-                          boxShadow: theme === 'light'
-                            ? '0 0 10px rgba(0, 0, 0, 0.05) inset'
-                            : '0 0 15px rgba(0, 0, 0, 0.3) inset',
-                        }}
-                      />
-                    ))}
-                  </div>
-
-                  {/* Repositioned Draggable green badge with solid hand print icon */}
-                  <AnimatePresence>
-                    {!isHiRemoved && (
-                      <motion.div
-                        className="hi-badge-container"
-                        initial={{ opacity: 1, scale: 1 }}
-                        exit={{
-                          opacity: 0,
-                          scale: 0.7,
-                          transition: { duration: 0.5, ease: 'easeInOut' }
-                        }}
-                        style={{
-                          position: 'absolute',
-                          bottom: '-50px',
-                          left: '-35px',
-                          zIndex: 200, // Rendered completely on top of the card
-                          pointerEvents: 'auto',
-                        }}
-                      >
-                        <motion.div
-                          drag
-                          dragConstraints={{ left: -120, right: 120, top: -120, bottom: 200 }}
-                          whileHover={{ scale: 1.1 }}
-                          whileTap={{ scale: 0.95 }}
-                          style={{
-                            width: '100px',
-                            height: '100px',
-                            borderRadius: '50%',
-                            backgroundColor: 'var(--accent)',
-                            display: 'flex',
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                            cursor: 'grab',
-                            boxShadow: '0 8px 16px rgba(0, 0, 0, 0.15)',
-                          }}
-                        >
-                          <div style={{
-                            fontFamily: 'var(--font-body)',
-                            fontSize: '1.8rem',
-                            fontWeight: 700,
-                            color: 'var(--accent-text)',
-                            display: 'flex',
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                            width: '100%',
-                            height: '100%',
-                            position: 'relative',
-                            userSelect: 'none',
-                          }}>
-                            <AnimatePresence mode="wait">
-                              {isHeroHovered ? (
-                                <motion.div
-                                  key="hand"
-                                  initial={{ scale: 0.5, rotate: -30, opacity: 0 }}
-                                  animate={{ 
-                                    scale: 1, 
-                                    rotate: [0, -15, 15, -15, 15, 0], 
-                                    opacity: 1 
-                                  }}
-                                  exit={{ scale: 0.5, rotate: 30, opacity: 0 }}
-                                  transition={{ duration: 0.45, ease: 'easeOut' }}
-                                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                                >
-                                  {/* Waving hand print SVG (matches Hero page hand icon exactly) */}
-                                  <svg width="40" height="40" viewBox="0 0 24 24" fill="var(--accent-text)" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M12 2c-.55 0-1 .45-1 1v7.15l-1.38-.92c-.55-.36-1.29-.29-1.76.18-.47.47-.54 1.21-.18 1.76l3.37 5.05c1.45 2.17 3.88 3.46 6.5 3.46h.45c1.1 0 2-.9 2-2V9c0-.55-.45-1-1-1s-1 .45-1 1v2h-1V6.5c0-.55-.45-1-1-1s-1 .45-1 1V11h-1V4.5c0-.55-.45-1-1-1s-1 .45-1 1V11h-1V4.5c0-.55-.45-1-1-1s-1 .45-1 1V2z" />
-                                  </svg>
-                                </motion.div>
-                              ) : (
-                                <motion.span
-                                  key="text"
-                                  initial={{ scale: 0.8, opacity: 0 }}
-                                  animate={{ scale: 1, opacity: 1 }}
-                                  exit={{ scale: 0.8, opacity: 0 }}
-                                  transition={{ duration: 0.2 }}
-                                >
-                                  Hi
-                                </motion.span>
-                              )}
-                            </AnimatePresence>
-                          </div>
-                        </motion.div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </div>
-            </div>
-
-            <Hero placeholderRef={heroPlaceholderRef} theme={theme} />
-            <Services placeholderRef={servicesPlaceholderRef} onHeightChange={initScrollTrigger} />
-            <AboutMe placeholderRef={aboutPlaceholderRef} theme={theme} />
-          </div>
-
-          <Experience />
-          <Projects theme={theme} />
-          <Skills theme={theme} />
-          <Achievements theme={theme} isLoading={isLoading} />
-          <BadgeShowcase theme={theme} />
-          <CurrentFocus theme={theme} />
-          <Contact theme={theme} />
-
-          {/* Persistent Right Side Widgets (Fixed at bottom-right) */}
-          <div
-            style={{
-              position: 'fixed',
-              bottom: '30px',
-              right: '30px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-              alignItems: 'flex-end',
-              zIndex: 999,
-            }}
-            className="fixed-widgets"
-          >
-            {/* New Release Card */}
-            <motion.div
-              whileHover={{ y: -5 }}
-              style={{
-                backgroundColor: 'var(--accent)',
-                borderRadius: '16px',
-                padding: '12px',
-                width: '180px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-                boxShadow: '0 12px 24px rgba(0,0,0,0.2)',
-              }}
-              className="new-release-widget"
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--accent-text)', opacity: 0.8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  New Release
-                </span>
-                <span style={{ fontSize: '0.65rem', fontWeight: 500, color: 'var(--accent-text)', opacity: 0.6 }}>
-                  {activeReleaseIndex + 1}/{newReleases.length}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  width: '100%',
-                  height: '80px',
-                  borderRadius: '8px',
-                  overflow: 'hidden',
-                  backgroundColor: '#000',
-                  position: 'relative'
-                }}
-              >
-                <img
-                  key={activeReleaseIndex}
-                  src={newReleases[activeReleaseIndex].image}
-                  alt={newReleases[activeReleaseIndex].title}
-                  className="mini-scroll-image"
-                  style={{
-                    width: '100%',
-                    height: 'auto',
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    display: 'block',
-                    animation: `human-scroll ${newReleases[activeReleaseIndex].scrollDuration}s cubic-bezier(0.25, 1, 0.5, 1) forwards`
-                  }}
-                />
-              </div>
-
-
-
-
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
-                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {newReleases[activeReleaseIndex].title}
-                </span>
-              </div>
-
-              <button
-                onClick={() => setIsPreviewOpen(true)}
-                style={{
-                  width: '100%',
-                  backgroundColor: '#1b1b1f',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '8px',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'opacity 0.2s',
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
-                onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
-              >
-                Preview live
-              </button>
-            </motion.div>
-          </div>
-
-          {/* Live Preview Iframe Modal Overlay */}
-          <AnimatePresence>
-            {isPreviewOpen && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                style={{
-                  position: 'fixed',
+                  position: 'absolute',
                   top: 0,
                   left: 0,
-                  width: '100vw',
-                  height: '100vh',
-                  backgroundColor: 'rgba(0, 0, 0, 0.85)',
-                  backdropFilter: 'blur(8px)',
-                  zIndex: 10000,
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  padding: '24px',
+                  width: '100%',
+                  height: '100%',
+                  pointerEvents: 'none',
+                  zIndex: 100,
                 }}
               >
-                <motion.div
-                  initial={{ scale: 0.95, y: 20 }}
-                  animate={{ scale: 1, y: 0 }}
-                  exit={{ scale: 0.95, y: 20 }}
-                  transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                {/* Sticky container pinned to viewport */}
+                <div
                   style={{
+                    position: reducedMotion ? 'absolute' : 'sticky',
                     width: '100%',
-                    maxWidth: '1200px',
-                    height: '85vh',
-                    backgroundColor: '#16171a',
-                    borderRadius: '16px',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    boxShadow: '0 30px 60px rgba(0,0,0,0.8)',
+                    top: 0,
+                    height: '100vh',
                     display: 'flex',
-                    flexDirection: 'column',
-                    overflow: 'hidden',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
-                  {/* Mockup Address Bar / Control Header */}
+                  {/* Stacking wrapper to keep the badge outside the 3D transformed card but aligned with it */}
                   <div
                     style={{
-                      height: '48px',
-                      backgroundColor: '#1b1c20',
-                      borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '0 16px',
-                      flexShrink: 0,
+                      position: 'relative',
+                      width: 'var(--portrait-width, 380px)',
+                      height: 'var(--portrait-height, 490px)',
+                      zIndex: 100,
                     }}
+                    onMouseEnter={() => setIsHeroHovered(true)}
+                    onMouseLeave={() => setIsHeroHovered(false)}
                   >
-                    {/* Traffic Light Windows Dots */}
-                    <div style={{ display: 'flex', gap: '6px', width: '80px' }}>
-                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#ff5f56' }} />
-                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#ffbd2e' }} />
-                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#27c93f' }} />
-                    </div>
-
-                    {/* Address Input */}
+                    {/* Global Transitioning Portrait Card (Double-Sided) */}
                     <div
+                      ref={cardRef}
+                      className="shared-portrait-card"
                       style={{
-                        backgroundColor: 'rgba(0, 0, 0, 0.3)',
-                        borderRadius: '6px',
-                        width: '50%',
-                        maxWidth: '500px',
-                        height: '28px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '0.8rem',
-                        color: 'rgba(255, 255, 255, 0.5)',
-                        fontFamily: 'monospace',
-                        border: '1px solid rgba(255, 255, 255, 0.04)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        padding: '0 10px',
-                      }}
-                    >
-                      🔒 {newReleases[activeReleaseIndex].url}
-                    </div>
-
-                    {/* Controls: Prev / Next / Close */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <button
-                        onClick={() => setActiveReleaseIndex((prev) => (prev - 1 + newReleases.length) % newReleases.length)}
-                        style={{
-                          backgroundColor: 'rgba(255,255,255,0.05)',
-                          border: '1px solid rgba(255,255,255,0.1)',
-                          borderRadius: '6px',
-                          color: '#ffffff',
-                          padding: '4px 10px',
-                          fontSize: '0.75rem',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        ◀ Prev
-                      </button>
-                      <button
-                        onClick={() => setActiveReleaseIndex((prev) => (prev + 1) % newReleases.length)}
-                        style={{
-                          backgroundColor: 'rgba(255,255,255,0.05)',
-                          border: '1px solid rgba(255,255,255,0.1)',
-                          borderRadius: '6px',
-                          color: '#ffffff',
-                          padding: '4px 10px',
-                          fontSize: '0.75rem',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Next ▶
-                      </button>
-
-                      <div style={{ width: '1px', height: '18px', backgroundColor: 'rgba(255, 255, 255, 0.1)' }} />
-
-                      <button
-                        onClick={() => setIsPreviewOpen(false)}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: '#ffffff',
-                          fontSize: '1.2rem',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: '4px',
-                        }}
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Iframe Viewport */}
-                  <div style={{ flex: 1, backgroundColor: '#000', position: 'relative' }}>
-                    <iframe
-                      src={newReleases[activeReleaseIndex].url}
-                      title={`Live preview of ${newReleases[activeReleaseIndex].title}`}
-                      style={{
+                        pointerEvents: 'auto',
+                        transformStyle: 'preserve-3d',
                         width: '100%',
                         height: '100%',
-                        border: 'none',
-                        backgroundColor: '#ffffff',
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
                       }}
-                      sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
-                    />
+                    >
+                      {/* Front face */}
+                      <div className="card-face card-face-front">
+                        <img
+                          src={ASSETS.hero[theme]}
+                          onError={retryLocalImage}
+                          alt="Vinayak Patel"
+                          fetchPriority="high"
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            objectPosition: 'center 20%',
+                          }}
+                        />
+                      </div>
+
+                      <div className="card-face card-face-back" ref={setWorkshopHost} />
+
+                      {/* 3D Extrusion Thickness Layers (forms the physical depth rim).
+                        Halved from 12 to 6: each one is a full-size layer inside a
+                        preserve-3d context, so every layer is re-rasterised on each
+                        frame of the flip. Six reads identically at this scale and
+                        costs half the raster work. The inset shadow now lives only
+                        on the innermost layer — it was invisible on the others. */}
+                      {Array.from({ length: 6 }).map((_, idx) => (
+                        <div
+                          key={idx}
+                          className="card-thickness-layer"
+                          style={{
+                            position: 'absolute',
+                            inset: 0,
+                            backgroundColor: theme === 'light' ? '#dedede' : '#141416',
+                            borderRadius: '32px',
+                            transform: `translateZ(${-3 + idx * 1.08}px)`,
+                            pointerEvents: 'none',
+                            border: theme === 'light'
+                              ? '1px solid rgba(0, 0, 0, 0.04)'
+                              : '1px solid rgba(255, 255, 255, 0.015)',
+                            boxShadow: idx === 0
+                              ? (theme === 'light'
+                                ? '0 0 10px rgba(0, 0, 0, 0.05) inset'
+                                : '0 0 15px rgba(0, 0, 0, 0.3) inset')
+                              : undefined,
+                          }}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Repositioned Draggable green badge with solid hand print icon */}
+                    <AnimatePresence>
+                      {!isHiRemoved && (
+                        <motion.div
+                          className="hi-badge-container"
+                          initial={{ opacity: 1, scale: 1 }}
+                          exit={{
+                            opacity: 0,
+                            scale: 0.7,
+                            transition: { duration: 0.5, ease: 'easeInOut' }
+                          }}
+                          style={{
+                            position: 'absolute',
+                            bottom: '-38px',
+                            left: '-26px',
+                            zIndex: 200, // Rendered cleanly with deliberate sticker depth
+                            pointerEvents: 'auto',
+                          }}
+                        >
+                          <motion.div
+                            drag
+                            dragConstraints={{ left: -120, right: 120, top: -120, bottom: 200 }}
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.95 }}
+                            style={{
+                              width: '96px',
+                              height: '96px',
+                              borderRadius: '50%',
+                              backgroundColor: 'var(--accent)',
+                              border: '4px solid var(--bg-html)',
+                              display: 'flex',
+                              justifyContent: 'center',
+                              alignItems: 'center',
+                              cursor: 'grab',
+                              boxShadow: '0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--border-color)',
+                            }}
+                          >
+                            <div style={{
+                              fontFamily: 'var(--font-body)',
+                              fontSize: '1.8rem',
+                              fontWeight: 700,
+                              color: 'var(--accent-text)',
+                              display: 'flex',
+                              justifyContent: 'center',
+                              alignItems: 'center',
+                              width: '100%',
+                              height: '100%',
+                              position: 'relative',
+                              userSelect: 'none',
+                            }}>
+                              <AnimatePresence mode="wait">
+                                {isHeroHovered ? (
+                                  <motion.div
+                                    key="hand"
+                                    initial={{ scale: 0.5, rotate: -30, opacity: 0 }}
+                                    animate={{
+                                      scale: 1,
+                                      rotate: [0, -15, 15, -15, 15, 0],
+                                      opacity: 1
+                                    }}
+                                    exit={{ scale: 0.5, rotate: 30, opacity: 0 }}
+                                    transition={{ duration: 0.45, ease: 'easeOut' }}
+                                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                  >
+                                    {/* Waving hand print SVG (matches Hero page hand icon exactly) */}
+                                    <svg width="40" height="40" viewBox="0 0 24 24" fill="var(--accent-text)" xmlns="http://www.w3.org/2000/svg">
+                                      <path d="M12 2c-.55 0-1 .45-1 1v7.15l-1.38-.92c-.55-.36-1.29-.29-1.76.18-.47.47-.54 1.21-.18 1.76l3.37 5.05c1.45 2.17 3.88 3.46 6.5 3.46h.45c1.1 0 2-.9 2-2V9c0-.55-.45-1-1-1s-1 .45-1 1v2h-1V6.5c0-.55-.45-1-1-1s-1 .45-1 1V11h-1V4.5c0-.55-.45-1-1-1s-1 .45-1 1V11h-1V4.5c0-.55-.45-1-1-1s-1 .45-1 1V2z" />
+                                    </svg>
+                                  </motion.div>
+                                ) : (
+                                  <motion.span
+                                    key="text"
+                                    initial={{ scale: 0.8, opacity: 0 }}
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    exit={{ scale: 0.8, opacity: 0 }}
+                                    transition={{ duration: 0.2 }}
+                                  >
+                                    Hi
+                                  </motion.span>
+                                )}
+                              </AnimatePresence>
+                            </div>
+                          </motion.div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
-                </motion.div>
-              </motion.div>
+                </div>
+              </div>
             )}
-          </AnimatePresence>
 
+            <MemoHero placeholderRef={heroPlaceholderRef} theme={theme} />
+            <MemoServices placeholderRef={servicesPlaceholderRef} onHeightChange={initScrollTrigger}
+              workshopHost={reducedMotion ? null : workshopHost} />
+            <MemoAboutMe placeholderRef={aboutPlaceholderRef} theme={theme} />
+          </div>
 
-        </div>
-      )}
+          <MemoExperience />
+          <MemoProjects />
+          <MemoSkills theme={theme} />
+          <MemoAchievements />
+          <MemoBadgeShowcase theme={theme} />
+          <MemoCurrentFocus />
+          <MemoContact theme={theme} />
+      </div>
 
-      {/* Global CSS overrides for the fixed controls on smaller screen sizes */}
-      <style>{`
-        @keyframes human-scroll {
-          0%, 15% {
-            transform: translateY(0);
-          }
-          40%, 60% {
-            transform: translateY(calc(-50% + 40px));
-          }
-          85%, 100% {
-            transform: translateY(calc(-100% + 80px));
-          }
-        }
-        .mini-scroll-image {
-          /* Defined dynamically inline */
-        }
-        @media (max-width: 991px) {
-          .shared-portrait-card, .hi-badge-container {
-            display: none !important;
-          }
-          .fixed-widgets {
-            display: none !important;
-          }
-        }
-      `}</style>
       <Analytics />
     </>
   );

@@ -1,0 +1,43 @@
+.byte-workshop {
+  --studio-eyes: #d6e4a2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #191919;
+  pointer-events: none;
+}
+[data-theme=light] .byte-workshop { --studio-eyes: #a2bafa; }
+.byte-workshop[data-compact=true] {
+  margin: 16px auto 4px;
+  border-radius: 20px;
+  height: auto;
+  max-width: 350px;
+  aspect-ratio: 1122/1080;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .byte-workshop[data-playing=true] .studio-look { animation: studio-look 8s ease-in-out infinite; }
+  .byte-workshop[data-playing=true] .studio-blink { animation: studio-blink 5s linear infinite; }
+  .byte-workshop[data-playing=true] .workshop-example { animation: desk-swap .35s ease-out; }
+  .byte-workshop[data-playing=true] .workshop-flow { animation: desk-flow 2.4s linear infinite; }
+  .byte-workshop[data-playing=true] .workshop-sort { animation: desk-sort 6s ease-in-out infinite; }
+}
+@keyframes studio-look {
+  0%, 32%, 68%, 100% { transform: translate(0, 0); }
+  38%, 62% { transform: translate(-23px, -17px); }
+}
+@keyframes studio-blink {
+  0%, 38%, 43%, 85%, 90%, 100% { transform: scaleY(1); }
+  40%, 87% { transform: scaleY(.1); }
+}
+@keyframes desk-swap {
+  from { opacity: .25; transform: translateY(6px); }
+}
+@keyframes desk-flow { to { stroke-dashoffset: -100; } }
+@keyframes desk-sort {
+  0%, 10% { transform: translateX(0); }
+  23%, 32% { transform: translateX(var(--pair)); }
+  46%, 56% { transform: translateX(var(--half)); }
+  72%, 91% { transform: translateX(var(--sorted)); opacity: 1; }
+  95% { transform: translateX(var(--sorted)); opacity: 0; }
+  96% { transform: translateX(0); opacity: 0; }
+}
