@@ -124,6 +124,7 @@
 }
 
 .featured-projects:not([data-cinema]) .featured-card[data-selected='false'] { display: none; }
+.featured-projects[data-pending] .featured-card[data-selected='false'] { visibility: hidden; }
 
 .featured-card-media {
   overflow: hidden;

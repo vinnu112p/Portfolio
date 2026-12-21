@@ -1,6 +1,5 @@
-import { useState, useEffect, useRef, useCallback, memo } from 'react';
+import { useState, useEffect, useRef, useCallback, memo, lazy, Suspense } from 'react';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
-import { Byte } from './components/byte/Byte';
 import { PortfolioIntro } from './components/layout/PortfolioIntro';
 import { Navbar } from './components/layout/Navbar';
 import { useLenis } from './lib/useLenis';
@@ -8,21 +7,19 @@ import { MEDIA, matches, useIsCompact, useIsTouch, useReducedMotion } from './li
 import { Analytics } from '@vercel/analytics/react';
 import { ASSETS } from './lib/assetsConfig';
 import { retryLocalImage } from './lib/media';
+import { portraitSizes, portraitSrcSet } from './lib/portraits';
 import { Hero } from './components/hero/Hero';
 import { Services } from './components/hero/Services';
 import { AboutMe } from './components/about/AboutMe';
-import { Experience } from './components/experience/Experience';
-import { Projects } from './components/projects/Projects';
-import { Skills } from './components/skills/Skills';
-import { Achievements } from './components/achievements/Achievements';
-import { BadgeShowcase } from './components/achievements/BadgeShowcase';
-import { CurrentFocus } from './components/experience/CurrentFocus';
-import { Contact } from './components/contact/Contact';
 import { GrainyBackground } from './components/layout/GrainyBackground';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
+
+const Byte = lazy(() => import('./components/byte/Byte').then(module => ({ default: module.Byte })));
+const PortfolioSections = lazy(() => import('./PortfolioSections'));
+const localPreview = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
 
 /** Identifies the ScrollTrigger this component owns, so cleanup stays scoped. */
 const CARD_TRIGGER_ID = 'app-portrait-card-trigger';
@@ -30,13 +27,6 @@ const CARD_TRIGGER_ID = 'app-portrait-card-trigger';
 const MemoHero = memo(Hero);
 const MemoServices = memo(Services);
 const MemoAboutMe = memo(AboutMe);
-const MemoExperience = memo(Experience);
-const MemoProjects = memo(Projects);
-const MemoSkills = memo(Skills);
-const MemoAchievements = memo(Achievements);
-const MemoBadgeShowcase = memo(BadgeShowcase);
-const MemoCurrentFocus = memo(CurrentFocus);
-const MemoContact = memo(Contact);
 
 function App() {
   useLenis();
@@ -54,7 +44,10 @@ function App() {
   const [activeSection, setActiveSection] = useState<string>('home');
   const [showIntro, setShowIntro] = useState(() => !reducedMotion && !window.location.hash && window.scrollY === 0);
   const isLoading = showIntro && !reducedMotion;
+  const [sectionsReady, setSectionsReady] = useState(false);
+  const onSectionsReady = useCallback(() => setSectionsReady(true), []);
   const finishIntro = useCallback(() => setShowIntro(false), []);
+
   const [isHiRemoved, setIsHiRemoved] = useState<boolean>(false);
   const [isHeroHovered, setIsHeroHovered] = useState<boolean>(false);
 
@@ -94,7 +87,7 @@ function App() {
 
   // Scroll after the gallery has measured its pinned sections.
   useEffect(() => {
-    if (isLoading || !window.location.hash || window.scrollY !== 0) return;
+    if (isLoading || !sectionsReady || !window.location.hash || window.scrollY !== 0) return;
     const target = document.getElementById(window.location.hash.slice(1));
     if (!target) return;
 
@@ -102,7 +95,7 @@ function App() {
       target.scrollIntoView({ behavior: 'instant' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [isLoading]);
+  }, [isLoading, sectionsReady]);
 
   // Listen for scroll to fade out/in the 'Hi' badge in the hero section.
   // Reads are coalesced into a rAF so a fast wheel spin cannot queue up dozens
@@ -167,7 +160,7 @@ function App() {
 
   // Intersection Observer for active section highlighting
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || !sectionsReady) return;
 
     const sections = ['home', 'about', 'about-me', 'experience', 'projects', 'skills', 'achievements', 'current-focus', 'contact'];
     const observers = sections.map((sectionId) => {
@@ -200,7 +193,7 @@ function App() {
         }
       });
     };
-  }, [isLoading]);
+  }, [isLoading, sectionsReady]);
 
   // ScrollTrigger card layout transition setup (using native sticky track layout)
   const initScrollTrigger = useCallback(() => {
@@ -341,6 +334,7 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (isCompact || reducedMotion) return;
     const timeoutId = window.setTimeout(initScrollTrigger, 50);
 
     // Debounce the rebuild. Every rebuild reads layout and calls
@@ -416,7 +410,7 @@ function App() {
       {/* Keep the page mounted so the portrait, fonts and sections load during the intro. */}
       <div inert={isLoading}>
           <Navbar activeSection={activeSection} setActiveSection={setActiveSection} theme={theme} onToggleTheme={toggleTheme} />
-          {!isLoading && <Byte />}
+          {!isLoading && sectionsReady && <Suspense fallback={null}><Byte /></Suspense>}
 
           {/* Global Floating Theme Toggle Button (Centered Bottom, Reduced Size) */}
           {!isCompact && !isTouch && <div
@@ -463,6 +457,7 @@ function App() {
             </button>
           </div>}
 
+          <main>
           {/* Scroll-Linked Animation Wrapper (Hero + Services + AboutMe) */}
           <div ref={wrapperRef} style={{ position: 'relative', width: '100%' }}>
 
@@ -523,6 +518,8 @@ function App() {
                       <div className="card-face card-face-front">
                         <img
                           src={ASSETS.hero[theme]}
+                          srcSet={portraitSrcSet[theme]}
+                          sizes={portraitSizes}
                           onError={retryLocalImage}
                           alt="Vinayak Patel"
                           fetchPriority="high"
@@ -664,16 +661,13 @@ function App() {
             <MemoAboutMe placeholderRef={aboutPlaceholderRef} theme={theme} />
           </div>
 
-          <MemoExperience />
-          <MemoProjects />
-          <MemoSkills theme={theme} />
-          <MemoAchievements />
-          <MemoBadgeShowcase theme={theme} />
-          <MemoCurrentFocus />
-          <MemoContact theme={theme} />
+          <Suspense fallback={null}>
+            <PortfolioSections theme={theme} onReady={onSectionsReady} />
+          </Suspense>
+          </main>
       </div>
 
-      <Analytics />
+      {!localPreview && <Analytics />}
     </>
   );
 }

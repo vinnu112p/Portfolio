@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import gsap from 'gsap';
 import './PortfolioIntro.css';
@@ -20,13 +20,12 @@ function scatterRows(count: number) {
 }
 
 function createField(field: HTMLElement, words: HTMLElement[]) {
-  const { width, height } = field.getBoundingClientRect();
   const stacked = words[0].parentElement === words[1].parentElement;
-  const columns = stacked ? 12 : 19;
-  const rows = Math.max(4, Math.min(18, 2 * Math.round(height / (width / columns) / 2)));
+  const columns = stacked ? 10 : 19;
+  const rows = stacked ? 14 : 10;
   field.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
   field.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
-  field.style.fontSize = `${Math.min(width / columns * .86, height / rows * .78)}px`;
+  field.style.fontSize = `min(${80 / columns}vw, ${57 / rows}vh)`;
 
   const noise: HTMLElement[] = [];
   const letters: { node: HTMLElement; word: HTMLElement; index: number }[] = [];
@@ -88,7 +87,7 @@ function measureDestinations(letters: ReturnType<typeof createField>['letters'])
 export function PortfolioIntro({ onDone }: { onDone: () => void }) {
   const overlay = useRef<HTMLDivElement>(null);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const root = overlay.current;
     const field = root?.querySelector<HTMLElement>('.decode-field');
     const digits = root?.querySelector<HTMLElement>('.intro-percent span');
@@ -108,14 +107,15 @@ export function PortfolioIntro({ onDone }: { onDone: () => void }) {
       const ripple = stacked ? 0 : .19;
       const alignedAt = alignAt + glide;
       const revealAt = alignedAt - .52;
-      const accent = getComputedStyle(root).getPropertyValue('--accent').trim();
+      const accent = 'var(--accent)';
+      if (stacked) timeline.timeScale(1.4);
       timeline.to(progress, {
         value: 100, duration: revealAt, ease: 'sine.inOut',
         onUpdate: () => { digits.textContent = String(Math.round(progress.value)).padStart(2, '0'); },
       }, 0);
       timeline.to('.intro-progress', { scaleX: 1, duration: revealAt, ease: 'sine.inOut' }, 0);
 
-      timeline.from(field, { opacity: 0, scale: 1.025, duration: .78, ease: 'power2.out' }, 0);
+      timeline.to(field, { opacity: 1, scale: 1, duration: .78, ease: 'power2.out' }, 0);
       for (let tick = 1; tick <= 12; tick++) {
         timeline.call(() => {
           for (let i = tick % 9; i < noise.length; i += 9) noise[i].textContent = randomGlyph();
@@ -126,7 +126,7 @@ export function PortfolioIntro({ onDone }: { onDone: () => void }) {
         stagger: { amount: 1.27, from: 'random' },
       }, .36);
       timeline.to(noise, {
-        opacity: 0, filter: 'blur(5px)', duration: 1.02, ease: 'sine.inOut',
+        opacity: 0, ...(stacked ? {} : { filter: 'blur(5px)' }), duration: 1.02, ease: 'sine.inOut',
         stagger: { amount: .56, from: 'random' },
       }, 1.25);
 

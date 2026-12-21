@@ -1,18 +1,17 @@
-import { featuredProjects } from '../projects/projectData';
 import { media, retryLocalSvgImage } from '../../lib/media';
 import type { Demo } from './workshopDemos';
 
-const nexhr = featuredProjects.find(project => project.id === 'nexhr')!;
-const planora = featuredProjects.find(project => project.id === 'planora')!;
+const nexhr = media('images/projects/nexhr.png', 700);
+const planora = media('images/projects/planora.webp', 700);
 const ragPreview = media('images/projects/rag.webp');
 
 export function WorkshopScreen({ demo }: { demo: Demo }) {
   return <g key={demo} className="workshop-example" fill="#f1f1ef" fontFamily="var(--font-body)">
     <rect width="520" height="284" rx="6" fill="#101112" />
-    {demo === 1 && <LandingPage image={nexhr.preview.image} />}
+    {demo === 1 && <LandingPage image={nexhr} />}
     {demo === 2 && <Retrieval />}
     {demo === 3 && <Sort />}
-    {demo === 4 && <LandingPage image={planora.preview.image} />}
+    {demo === 4 && <LandingPage image={planora} />}
   </g>;
 }
 

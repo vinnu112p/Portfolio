@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import confetti from 'canvas-confetti';
 import styles from './Contact.module.css';
 import { ASSETS } from '../../lib/assetsConfig';
 import { retryLocalImage } from '../../lib/media';
@@ -102,7 +101,8 @@ export const Contact: React.FC<ContactProps> = ({ theme }) => {
         localStorage.setItem('last_submission_time', Date.now().toString());
         setCooldownRemaining(180); // Start 3 minutes rate limit cooldown
         // Trigger a very subtle, localized particle pop
-        confetti({
+        void import('canvas-confetti').then(({ default: confetti }) => confetti({
+          disableForReducedMotion: true,
           particleCount: 25,
           spread: 45,
           origin: { y: 0.65 },
@@ -110,7 +110,7 @@ export const Contact: React.FC<ContactProps> = ({ theme }) => {
           scalar: 0.6,
           gravity: 0.9,
           ticks: 65,
-        });
+        })).catch(() => { /* Feedback is optional once the form is delivered. */ });
       } else {
         setStatus('error');
         alert(result.message || 'Something went wrong. Please try again.');

@@ -1,13 +1,14 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUp, ArrowUpRight, Gamepad2, MessageCircle, X } from 'lucide-react';
 import { useIsCompact, useReducedMotion } from '../../lib/useMediaQuery';
 import { answerQuestion, navigateTo } from './byteGuide';
 import { guideMotion } from './byteMotion';
-import { ByteGames, type ByteMode } from './ByteGames';
+import type { ByteMode } from './ByteGames';
 import { ByteCharacter } from './ByteCharacter';
 import { ASSETS } from '../../lib/assetsConfig';
 import './Byte.css';
 
+const ByteGames = lazy(() => import('./ByteGames').then(module => ({ default: module.ByteGames })));
 const prompts = ['Which projects use AI?', 'What did Vinayak build for clients?', 'Where did he use React?'];
 function gameRequest(query: string): ByteMode | undefined {
   const q = query.toLowerCase();
@@ -99,7 +100,11 @@ export const Byte = memo(function Byte() {
                 maxLength={180} placeholder="Ask about Vinayak…" />
               <button type="submit" aria-label="Send question"><ArrowUp size={20} /></button>
             </form>
-          </> : open && <ByteGames mode={mode} select={setMode} />}
+          </> : open && (
+            <Suspense fallback={<p role="status">Loading games…</p>}>
+              <ByteGames mode={mode} select={setMode} />
+            </Suspense>
+          )}
         </div>
       </dialog>
     </>

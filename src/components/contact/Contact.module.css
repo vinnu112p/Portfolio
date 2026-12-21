@@ -378,8 +378,8 @@
 
   /* Default (Dark Theme / Lime Green Background) */
   --footer-text: #2c2c30;
-  --footer-text-muted: rgba(44, 44, 48, 0.6);
-  --footer-text-copyright: rgba(44, 44, 48, 0.7);
+  --footer-text-muted: #505931;
+  --footer-text-copyright: var(--footer-text-muted);
   --footer-border: rgba(44, 44, 48, 0.1);
   --footer-social-bg: rgba(44, 44, 48, 0.05);
   --footer-social-border: rgba(44, 44, 48, 0.1);
@@ -396,8 +396,9 @@
 [data-theme='light'] .footer {
   /* Light Theme / Blue Background */
   --footer-text: #ffffff;
-  --footer-text-muted: rgba(255, 255, 255, 0.6);
-  --footer-text-copyright: rgba(255, 255, 255, 0.7);
+  background-color: var(--interactive-accent);
+  --footer-text-muted: #f0f1ff;
+  --footer-text-copyright: var(--footer-text-muted);
   --footer-border: rgba(255, 255, 255, 0.15);
   --footer-social-bg: rgba(255, 255, 255, 0.1);
   --footer-social-border: rgba(255, 255, 255, 0.15);

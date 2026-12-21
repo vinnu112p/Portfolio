@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Check } from 'lucide-react';
 
@@ -11,20 +11,12 @@ interface TimelineEntry {
 
 const Timeline: React.FC<{ data: TimelineEntry[] }> = ({ data }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState(0);
-
-  useEffect(() => {
-    if (containerRef.current) {
-      setHeight(containerRef.current.scrollHeight);
-    }
-  }, []);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ['start 80%', 'end 50%'],
   });
 
-  const heightTransform = useTransform(scrollYProgress, [0, 1], [0, height]);
   const opacityTransform = useTransform(scrollYProgress, [0, 0.1], [0, 1]);
 
   return (
@@ -109,7 +101,7 @@ const Timeline: React.FC<{ data: TimelineEntry[] }> = ({ data }) => {
           top: 0,
           left: '69px', /* center of the 140px sticky label */
           width: '2px',
-          height: `${height}px`,
+          bottom: 0,
           background: 'var(--border-color)',
           overflow: 'hidden',
         }}
@@ -121,7 +113,9 @@ const Timeline: React.FC<{ data: TimelineEntry[] }> = ({ data }) => {
             top: 0,
             left: 0,
             width: '100%',
-            height: heightTransform,
+            height: '100%',
+            transformOrigin: 'top',
+            scaleY: scrollYProgress,
             opacity: opacityTransform,
             background: 'linear-gradient(to bottom, var(--accent), var(--exp-accent-dim), transparent)',
             borderRadius: '9999px',

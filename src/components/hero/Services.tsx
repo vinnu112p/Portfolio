@@ -21,6 +21,7 @@ interface AccordionItem {
 export const Services: React.FC<ServicesProps> = ({ placeholderRef, onHeightChange, workshopHost }) => {
   const [selected, setSelected] = useState<Demo>(1);
   const [expanded, setExpanded] = useState(true);
+  const interacted = useRef(false);
   const [preview, setPreview] = useState<Demo | null>(null);
   const containerRef = useRef<HTMLElement>(null);
   const compact = useIsCompact();
@@ -85,6 +86,7 @@ export const Services: React.FC<ServicesProps> = ({ placeholderRef, onHeightChan
   // Keep the selected demo when its row collapses or a temporary preview ends.
   const active = preview ?? selected;
   const toggleAccordion = (id: Demo) => {
+    interacted.current = true;
     setSelected(id);
     setExpanded(!expanded || selected !== id);
   };
@@ -100,7 +102,7 @@ export const Services: React.FC<ServicesProps> = ({ placeholderRef, onHeightChan
   };
 
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || !interacted.current) return;
     const timer = window.setTimeout(onHeightChange, 350);
     return () => window.clearTimeout(timer);
   }, [selected, expanded, compact, reduced, onHeightChange]);

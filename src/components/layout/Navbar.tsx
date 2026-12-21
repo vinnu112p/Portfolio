@@ -49,7 +49,7 @@ function MobileNav({ theme, onToggleTheme }: Pick<NavbarProps, 'theme' | 'onTogg
     }}>
       <div className="mobile-nav-bar">
         <a href="#home" className="mobile-nav-brand" onClick={() => setOpen(false)}>
-          <img src="/apple-touch-icon.png" width="28" height="28" alt="" /> Vinayak Patel
+          <img src="/images/avatar.webp" width="28" height="28" alt="" /> Vinayak Patel
         </a>
         <button onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
           {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
@@ -95,6 +95,10 @@ const DesktopNav: React.FC<NavbarProps> = ({ activeSection, setActiveSection }) 
     setActiveSection(sectionKey);
     const elementId = sectionKey === 'focus' ? 'current-focus' : sectionKey;
     const element = document.getElementById(elementId);
+    if (!element) {
+      window.location.hash = elementId;
+      return;
+    }
     if (element) {
       const lenis = getLenis();
       if (lenis) {
@@ -147,8 +151,8 @@ const DesktopNav: React.FC<NavbarProps> = ({ activeSection, setActiveSection }) 
         <motion.div layout style={{ display: 'flex', alignItems: 'center' }}>
           <motion.img 
             layout
-            src="/apple-touch-icon.png" 
-            alt="Vinayak Avatar" 
+            src="/images/avatar.webp"
+            alt=""
             style={{
               width: showFullNavbar ? '38px' : '34px',
               height: showFullNavbar ? '38px' : '34px',

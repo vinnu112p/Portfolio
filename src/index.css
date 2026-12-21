@@ -1,4 +1,23 @@
-@import url('https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=Archivo+Black&family=Inter:wght@300;400;500;600;700&display=swap');
+@font-face {
+  font-family: 'Antonio';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/antonio/files/antonio-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Archivo Black';
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2') format('woff2');
+}
 
 :root {
   --page-gutter: clamp(16px, 5vw, 40px);

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { FocusEvent } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Award, BadgeCheck, Trophy } from 'lucide-react';
 import gsap from 'gsap';
@@ -72,6 +72,7 @@ export function Achievements() {
   const previousRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const scrollGallery = useRef<((target: number | HTMLElement) => void) | null>(null);
+  const [nearby, setNearby] = useState(false);
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
@@ -126,9 +127,30 @@ export function Achievements() {
       }
 
       section.dataset.scrollGallery = 'true';
+      const trackDistance = () => Math.max(track.scrollWidth - viewport.clientWidth, 1);
+      const reserveSpace = (distance: number) => {
+        const length = Math.ceil(distance * (compact ? 1.3 : 1));
+        section.style.setProperty('--achievement-scroll-length', `${length}px`);
+        return length;
+      };
+      // Reserve scroll space after layout. Delay GSAP's style reads and
+      // listeners until the user approaches the gallery from either direction.
+      if (!nearby && !window.location.hash) {
+        const resize = new ResizeObserver(() => reserveSpace(trackDistance()));
+        resize.observe(track);
+        resize.observe(viewport);
+        const observer = new IntersectionObserver(([entry]) => {
+          if (entry.isIntersecting) setNearby(true);
+        }, { rootMargin: '1000px' });
+        observer.observe(section);
+        return () => {
+          resize.disconnect();
+          observer.disconnect();
+          delete section.dataset.scrollGallery;
+          section.style.removeProperty('--achievement-scroll-length');
+        };
+      }
       const panels = cards.map(card => card.firstElementChild as HTMLElement);
-      const setTrackX = gsap.quickSetter(track, 'x', 'px');
-      const setBackdropX = gsap.quickSetter(backdrop, 'x', 'px');
       const clampProgress = gsap.utils.clamp(0, 1);
       const playhead = { progress: 0 };
       let width = 0;
@@ -139,17 +161,16 @@ export function Achievements() {
 
       const measure = () => {
         width = viewport.clientWidth;
-        distance = Math.max(track.scrollWidth - width, 1);
-        scrollLength = Math.ceil(distance * (compact ? 1.3 : 1));
+        distance = trackDistance();
         step = compact ? distance / (cards.length - 1) : cards[1].offsetLeft - cards[0].offsetLeft;
         centers = cards.map(card => card.offsetLeft + card.offsetWidth / 2);
-        section.style.setProperty('--achievement-scroll-length', `${scrollLength}px`);
+        scrollLength = reserveSpace(distance);
       };
 
       const render = () => {
         const x = distance * playhead.progress;
-        setTrackX(-x);
-        setBackdropX(-width * 0.32 * playhead.progress);
+        track.style.transform = `translate3d(${-x}px, 0, 0)`;
+        backdrop.style.transform = `translate3d(${-width * 0.32 * playhead.progress}px, 0, 0)`;
         updateControls(playhead.progress);
 
         centers.forEach((center, index) => {
@@ -234,7 +255,7 @@ export function Achievements() {
       }
 
       const resize = new ResizeObserver(() => {
-        if (width !== viewport.clientWidth || distance !== Math.max(track.scrollWidth - viewport.clientWidth, 1)) {
+        if (width !== viewport.clientWidth || distance !== trackDistance()) {
           ScrollTrigger.refresh();
         }
       });
@@ -275,7 +296,7 @@ export function Achievements() {
     });
 
     return () => media.revert();
-  }, []);
+  }, [nearby]);
 
   const revealFocusedLink = (event: FocusEvent<HTMLOListElement>) => {
     if (event.target instanceof HTMLAnchorElement) scrollGallery.current?.(event.target);

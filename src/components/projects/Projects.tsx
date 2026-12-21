@@ -49,14 +49,16 @@ function FeaturedProjects() {
   const currentRef = useRef(0);
   const [current, setCurrent] = useState(0);
   const [interactive, setInteractive] = useState(false);
+  const [nearby, setNearby] = useState(false);
 
   useEffect(() => {
     const gallery = viewRef.current;
     if (!gallery) return;
     const observer = new IntersectionObserver(([entry]) => {
       gallery.classList.toggle('in-view', entry.isIntersecting);
+      if (entry.isIntersecting) setNearby(true);
       if (!entry.isIntersecting) setInteractive(false);
-    }, { rootMargin: '240px' });
+    }, { rootMargin: '700px' });
     observer.observe(gallery);
     return () => observer.disconnect();
   }, []);
@@ -69,11 +71,18 @@ function FeaturedProjects() {
     const media = gsap.matchMedia();
     media.add(showcaseMedia, () => {
       section.dataset.cinema = 'true';
+      const last = featuredProjects.length - 1;
+      section.style.setProperty('--stack-length', String(last + finalHold));
+      const cleanup = () => {
+        section.style.removeProperty('--stack-length');
+        delete section.dataset.cinema;
+      };
+      // Reserve the full sticky track for anchor navigation before measuring
+      // or animating the offscreen cards.
+      if (!nearby) return cleanup;
+
       const cards = Array.from(view.querySelectorAll<HTMLElement>('.featured-card'));
       const stage = view.closest<HTMLElement>('.featured-project-stage')!;
-      const last = cards.length - 1;
-      section.style.setProperty('--stack-length', String(last + finalHold));
-
       const travel = () => Math.ceil(stage.getBoundingClientRect().bottom - view.getBoundingClientRect().top) + 2;
       const stack = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
       gsap.set(cards, { force3D: true });
@@ -131,14 +140,13 @@ function FeaturedProjects() {
 
       return () => {
         layout.disconnect();
-        section.style.removeProperty('--stack-length');
         positionRef.current = null;
-        delete section.dataset.cinema;
+        cleanup();
       };
     });
 
     return () => media.revert();
-  }, []);
+  }, [nearby]);
 
   const selectProject = (index: number) => {
     setInteractive(false);
@@ -152,7 +160,8 @@ function FeaturedProjects() {
   };
 
   return (
-    <section id="projects" className="featured-projects" ref={sectionRef} aria-labelledby="projects-title">
+    <section id="projects" className="featured-projects" ref={sectionRef} aria-labelledby="projects-title"
+      data-pending={!nearby || undefined}>
       <div className="featured-project-stage">
         <div className="work-shell work-header">
           <h2 id="projects-title">FEATURED PROJECTS</h2>
@@ -166,12 +175,12 @@ function FeaturedProjects() {
                   <div className="featured-card-content">
                     <picture>
                       <source media="(max-width: 767px)" srcSet={project.preview.mobile} />
-                      <img src={project.preview.image} alt={project.preview.alt} onError={retryLocalImage} decoding="async" />
+                      <img src={project.preview.image} alt={project.preview.alt} onError={retryLocalImage} loading="lazy" decoding="async" />
                     </picture>
                     {index < featuredProjects.length - 1 && (
                       <picture className="featured-soft" aria-hidden="true">
                         <source media="(max-width: 767px)" srcSet={project.preview.mobile} />
-                        <img src={project.preview.image} alt="" onError={retryLocalImage} decoding="async" />
+                        <img src={project.preview.image} alt="" onError={retryLocalImage} loading="lazy" decoding="async" />
                       </picture>
                     )}
                     {interactive && current === index && project.demo && (
@@ -236,6 +245,14 @@ function ProjectVideo({ video, poster, title }: { video: string; poster: string;
     if (!element) return;
     manualPreference.current = null;
 
+    // preload="none" only applies to video data. Fetch the poster on approach.
+    const posterObserver = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      element.poster = poster;
+      posterObserver.disconnect();
+    }, { rootMargin: '600px' });
+    posterObserver.observe(element);
+
     const observer = new IntersectionObserver(([entry]) => {
       visible.current = entry.intersectionRatio >= 0.35;
       if (!visible.current) {
@@ -250,14 +267,15 @@ function ProjectVideo({ video, poster, title }: { video: string; poster: string;
     observer.observe(element);
 
     return () => {
+      posterObserver.disconnect();
       observer.disconnect();
       element.pause();
     };
-  }, [reducedMotion, play]);
+  }, [reducedMotion, play, poster]);
 
   return (
     <>
-      <video ref={videoRef} poster={poster} preload="none" muted loop playsInline aria-hidden="true"
+      <video ref={videoRef} preload="none" muted loop playsInline aria-hidden="true"
         onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onError={({ currentTarget }) => {
           setPlaying(false);
@@ -320,10 +338,20 @@ function OtherProjects() {
   const gridRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
   const [approached, setApproached] = useState(false);
+  const [gridNearby, setGridNearby] = useState(false);
+
+  useEffect(() => {
+    if (reducedMotion || gridNearby || !gridRef.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setGridNearby(true);
+    }, { rootMargin: '800px' });
+    observer.observe(gridRef.current);
+    return () => observer.disconnect();
+  }, [reducedMotion, gridNearby]);
 
   useLayoutEffect(() => {
     const grid = gridRef.current;
-    if (!grid || reducedMotion) return;
+    if (!grid || reducedMotion || !gridNearby) return;
 
     const context = gsap.context(() => {
       const cards = grid.querySelectorAll<HTMLElement>('.other-card:not(.other-card--wide)');
@@ -361,7 +389,7 @@ function OtherProjects() {
     }, grid);
 
     return () => context.revert();
-  }, [reducedMotion]);
+  }, [reducedMotion, gridNearby]);
 
   useEffect(() => {
     if (reducedMotion || approached || !introRef.current) return;

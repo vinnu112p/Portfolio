@@ -63,17 +63,17 @@
   letter-spacing: -.015em;
   box-shadow: 0 6px 24px #0002;
   transform: translateY(-35%) scale(.94);
-  opacity: 0;
-  transition: transform .28s ease-out, opacity .2s;
+  visibility: hidden;
+  transition: transform .28s ease-out;
 }
 .byte-guide[data-side=left] .byte-hint { right: calc(100% + 10px); }
 .byte-guide[data-side=right] .byte-hint { left: calc(100% + 10px); border-radius: 16px 16px 16px 4px; }
 .byte-guide:is([data-speaking], :has(:focus-visible)) .byte-hint {
   transform: translateY(-50%);
-  opacity: 1;
+  visibility: visible;
 }
 @media (hover: hover) {
-  .byte-guide:hover .byte-hint { transform: translateY(-50%); opacity: 1; }
+  .byte-guide:hover .byte-hint { transform: translateY(-50%); visibility: visible; }
 }
 .byte-shell { transform-origin: 40px 62px; }
 .byte-hand { transform-origin: 64px 43px; }
@@ -107,8 +107,8 @@ body:has(.byte-trigger:hover, .byte-guide[data-play=held]) .custom-cursor { visi
 .byte-guide[data-play] { z-index: 1001; }
 .byte-guide[data-play]::after { visibility: hidden; }
 .byte-guide[data-play=held] .byte-trigger { cursor: grabbing; }
-.byte-guide:is([data-play=held], [data-play=air]) .byte-hint { opacity: 0; transition: none; }
-.byte-guide[data-play=landed] .byte-hint { opacity: 1; transform: translateY(-50%); }
+.byte-guide:is([data-play=held], [data-play=air]) .byte-hint { visibility: hidden; transition: none; }
+.byte-guide[data-play=landed] .byte-hint { visibility: visible; transform: translateY(-50%); }
 .byte-reaction > *, .byte-guide[data-face] .byte-face { display: none; }
 [data-face=alert] .byte-alert, [data-face=surprised] .byte-surprised,
 [data-face=dizzy] .byte-dizzy, [data-face=happy] .byte-happy { display: inline; }
@@ -297,4 +297,5 @@ html:has(#byte-panel[open]) { overflow: hidden; }
   .byte-hint, .byte-face { transition: none; }
 }
 @media print { #byte-panel { display: none; } }
-body:has(#portfolio-menu:not([hidden]), #byte-panel[open], .preview-actions [aria-pressed=true]) .byte-guide { visibility: hidden; }
+body:has(#portfolio-menu:not([hidden]), #byte-panel[open], .preview-actions [aria-pressed=true]) .byte-guide,
+body:has(#portfolio-menu:not([hidden]), #byte-panel[open], .preview-actions [aria-pressed=true]) .byte-guide .byte-hint { visibility: hidden; }

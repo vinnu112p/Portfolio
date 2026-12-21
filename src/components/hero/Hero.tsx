@@ -6,6 +6,7 @@ import { useIsCompact, useReducedMotion } from '../../lib/useMediaQuery';
 import './Hero.css';
 import { ASSETS } from '../../lib/assetsConfig';
 import { retryLocalImage } from '../../lib/media';
+import { portraitSizes, portraitSrcSet } from '../../lib/portraits';
 
 interface HeroProps {
   placeholderRef: React.RefObject<HTMLDivElement | null>;
@@ -31,6 +32,8 @@ export function Hero(props: HeroProps) {
       <img
         className="compact-hero-portrait"
         src={ASSETS.hero[props.theme]}
+        srcSet={portraitSrcSet[props.theme]}
+        sizes={portraitSizes}
         onError={retryLocalImage}
         alt="Vinayak Patel"
         width="380"

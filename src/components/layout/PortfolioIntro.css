@@ -23,6 +23,9 @@ html:has(.portfolio-intro) .grain-overlay { z-index: 100002; opacity: .05; }
 .decode-field {
   position: absolute;
   inset: 13% 3%;
+  opacity: 0;
+  transform: scale(1.025);
+  contain: layout style;
   display: grid;
   font: 700 1rem/1 var(--font-display);
 }

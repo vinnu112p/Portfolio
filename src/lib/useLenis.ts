@@ -15,10 +15,7 @@ export function useLenis() {
   const reduced = useReducedMotion()
 
   useEffect(() => {
-    if (touch || reduced) {
-      ScrollTrigger.refresh()
-      return
-    }
+    if (touch || reduced) return
 
     const lenis = new Lenis({
       duration: 1.2,
